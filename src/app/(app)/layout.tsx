@@ -5,9 +5,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   await auth() // garante sessão (middleware já protege, mas é bom checar)
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="app-shell" style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar />
-      <main style={{
+      <main className="app-main" style={{
         marginLeft: 'var(--sidebar-width)',
         flex: 1,
         minHeight: '100vh',

@@ -76,7 +76,7 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
   const complete = answered === 90
 
   return (
-    <main style={{ maxWidth: '780px', margin: '0 auto', padding: '32px 20px 48px' }}>
+    <main className="patient-responder" style={{ maxWidth: '780px', margin: '0 auto', padding: '32px 20px 48px' }}>
       <header style={{ marginBottom: '24px' }}>
         <p style={{ color: 'var(--primary-hover)', fontSize: '12px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>Questionário YSQ-S3</p>
         <h1 style={{ color: '#e2e8f0', fontSize: '24px', margin: '8px 0' }}>Olá, {assessment.patient.name}</h1>
@@ -85,7 +85,7 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
         <div style={{ color: 'var(--muted)', fontSize: '12px', marginTop: '7px' }}>{answered}/90 respondidos {saving ? '· salvando...' : savedAt ? `· salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>
       </header>
 
-      <section aria-label="Escala de respostas" style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '10px', padding: '16px', marginBottom: '18px' }}>
+      <section className="patient-scale" aria-label="Escala de respostas" style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '10px', padding: '16px', marginBottom: '18px' }}>
         <h2 style={{ color: '#e2e8f0', fontSize: '14px', marginBottom: '10px' }}>Como responder</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '7px' }}>
           {RESPONSE_SCALE.map(option => (
@@ -100,18 +100,18 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {items.map(item => {
           const selected = responses[item]
-          return <section key={item} style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '10px', padding: '16px' }}>
+          return <section className="patient-question" key={item} style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '10px', padding: '16px' }}>
             <div style={{ color: 'var(--muted)', fontSize: '11px', marginBottom: '10px' }}>Afirmação {item}</div>
-            <p style={{ color: '#e2e8f0', fontSize: '14px', lineHeight: 1.65, marginBottom: '14px' }}>{ITEM_TEXT_MAP[item]}</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '5px' }}>
-              {([1, 2, 3, 4, 5, 6] as const).map(value => <button key={value} onClick={() => select(item, value)} title={LIKERT_LABELS[value]} style={{ padding: '9px 4px', borderRadius: '7px', border: selected === value ? '2px solid var(--primary)' : '1px solid var(--card-border)', background: selected === value ? 'var(--primary-muted)' : 'var(--muted-bg)', color: selected === value ? 'var(--primary-hover)' : 'var(--muted)', fontWeight: selected === value ? 700 : 400, cursor: 'pointer' }}>{value}</button>)}
+            <p className="patient-question-text" style={{ color: '#e2e8f0', fontSize: '14px', lineHeight: 1.65, marginBottom: '14px' }}>{ITEM_TEXT_MAP[item]}</p>
+            <div className="patient-likert-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '5px' }}>
+              {([1, 2, 3, 4, 5, 6] as const).map(value => <button className="patient-likert-button" key={value} onClick={() => select(item, value)} title={LIKERT_LABELS[value]} style={{ padding: '9px 4px', borderRadius: '7px', border: selected === value ? '2px solid var(--primary)' : '1px solid var(--card-border)', background: selected === value ? 'var(--primary-muted)' : 'var(--muted-bg)', color: selected === value ? 'var(--primary-hover)' : 'var(--muted)', fontWeight: selected === value ? 700 : 400, cursor: 'pointer' }}>{value}</button>)}
             </div>
           </section>
         })}
       </div>
 
       {error && <p role="alert" style={{ color: '#fca5a5', fontSize: '13px', marginTop: '16px' }}>{error}</p>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
+      <div className="patient-navigation" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
         <button onClick={() => setPage(value => value - 1)} disabled={page === 0} style={{ padding: '10px 18px', background: 'transparent', border: '1px solid var(--card-border)', borderRadius: '8px', color: page === 0 ? 'var(--muted)' : '#e2e8f0', cursor: page === 0 ? 'not-allowed' : 'pointer' }}>← Anterior</button>
         <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{currentAnswered}/{items.length} nesta etapa</span>
         {page < WIZARD_PAGES.length - 1 ? <button onClick={() => setPage(value => value + 1)} style={{ padding: '10px 20px', background: 'var(--primary)', border: 0, borderRadius: '8px', color: 'white', cursor: 'pointer' }}>Próximo →</button> : <button onClick={finish} disabled={!complete || submitting} style={{ padding: '10px 20px', background: complete ? '#10b981' : 'var(--muted-bg)', border: 0, borderRadius: '8px', color: complete ? 'white' : 'var(--muted)', cursor: complete ? 'pointer' : 'not-allowed' }}>{submitting ? 'Finalizando...' : complete ? 'Finalizar ✓' : `Faltam ${90 - answered}`}</button>}

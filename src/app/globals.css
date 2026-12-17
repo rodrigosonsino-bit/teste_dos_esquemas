@@ -47,6 +47,46 @@ body {
   border-radius: 4px;
 }
 
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.patient-responder { width: min(100%, 780px); }
+.patient-likert-button { min-height: 48px; font-size: 15px; }
+.patient-navigation button { min-height: 44px; }
+
+@media (max-width: 720px) {
+  .app-sidebar {
+    width: 72px !important;
+  }
+  .app-sidebar > div:first-child { padding: 14px 10px !important; }
+  .app-sidebar > div:first-child > div > div:last-child,
+  .app-sidebar nav a { font-size: 0 !important; }
+  .app-sidebar nav a { justify-content: center; padding: 12px 8px !important; }
+  .app-sidebar nav a span { margin: 0 !important; }
+  .app-sidebar > div:last-child { padding: 10px 8px !important; }
+  .app-sidebar > div:last-child > div:first-child { display: none; }
+  .app-main { margin-left: 72px !important; padding: 22px 16px !important; max-width: none !important; }
+}
+
+@media (max-width: 560px) {
+  .patient-responder { padding: 20px 12px 32px !important; }
+  .patient-responder h1 { font-size: clamp(22px, 7vw, 30px) !important; }
+  .patient-responder header p { font-size: 13px !important; }
+  .patient-scale, .patient-question { padding: 14px !important; border-radius: 9px !important; }
+  .patient-scale > div { grid-template-columns: 1fr !important; gap: 6px !important; }
+  .patient-question-text { font-size: 16px !important; line-height: 1.55 !important; }
+  .patient-likert-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 7px !important; }
+  .patient-likert-button { min-height: 52px; font-size: 17px !important; }
+  .patient-navigation { gap: 10px; flex-wrap: wrap; }
+  .patient-navigation > span { order: -1; width: 100%; text-align: center; }
+  .patient-navigation button { flex: 1; min-width: 0; }
+}
+
+@media (max-width: 380px) {
+  .app-sidebar { width: 58px !important; }
+  .app-main { margin-left: 58px !important; padding: 16px 10px !important; }
+  .patient-responder { padding-inline: 8px !important; }
+}
+
 /* Transitions */
 * { transition-property: background-color, border-color, color, opacity;
     transition-duration: 150ms; }

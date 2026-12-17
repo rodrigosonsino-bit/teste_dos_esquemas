@@ -36,7 +36,7 @@ export default function Sidebar() {
   const { data: session } = useSession()
 
   return (
-    <aside style={{
+    <aside className="app-sidebar" style={{
       width: 'var(--sidebar-width)',
       minHeight: '100vh',
       background: 'var(--sidebar-bg)',

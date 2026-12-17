@@ -4,6 +4,8 @@ import './globals.css'
 import { SessionProvider } from 'next-auth/react'
 import { auth } from '@/lib/auth'
 
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
