@@ -85,6 +85,18 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
         <div style={{ color: 'var(--muted)', fontSize: '12px', marginTop: '7px' }}>{answered}/90 respondidos {saving ? '· salvando...' : savedAt ? `· salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>
       </header>
 
+      <section aria-label="Escala de respostas" style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '10px', padding: '16px', marginBottom: '18px' }}>
+        <h2 style={{ color: '#e2e8f0', fontSize: '14px', marginBottom: '10px' }}>Como responder</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '7px' }}>
+          {RESPONSE_SCALE.map(option => (
+            <div key={option.value} style={{ display: 'flex', gap: '9px', alignItems: 'baseline', color: 'var(--muted)', fontSize: '12px' }}>
+              <strong style={{ color: 'var(--primary-hover)', minWidth: '14px' }}>{option.value}</strong>
+              <span>{option.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {items.map(item => {
           const selected = responses[item]
