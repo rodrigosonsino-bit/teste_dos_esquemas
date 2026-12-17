@@ -6,7 +6,7 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth
 
   // Public routes
-  if (pathname.startsWith('/login') || pathname.startsWith('/api/auth')) {
+  if (pathname.startsWith('/login') || pathname.startsWith('/api/auth') || pathname.startsWith('/responder/') || pathname.startsWith('/api/public/')) {
     if (isLoggedIn && pathname === '/login') {
       return NextResponse.redirect(new URL('/dashboard', req.url))
     }

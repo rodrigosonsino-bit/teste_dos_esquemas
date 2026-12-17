@@ -67,6 +67,7 @@ model Patient {
 
 model Assessment {
   id              String             @id @default(cuid())
+  accessToken     String             @unique
   patientId       String
   patient         Patient            @relation(fields: [patientId], references: [id])
   date            DateTime           @default(now())

@@ -33,16 +33,24 @@ export async function GET(
       therapist: { select: { id: true, name: true } },
       assessments: {
         orderBy: { date: 'desc' },
-        include: {
-          schemaScores: true,
-          domainScores: true,
+        select: {
+          id: true, date: true, status: true, accessToken: true,
+          schemaScores: true, domainScores: true,
         },
       },
     },
   })
 
   if (!patient) return NextResponse.json({ error: 'Paciente não encontrado' }, { status: 404 })
-  return NextResponse.json(patient)
+  const publicAppUrl = process.env.NEXTAUTH_URL || process.env.PUBLIC_APP_URL
+  return NextResponse.json({
+    ...patient,
+    assessments: patient.assessments.map(assessment => ({
+      ...assessment,
+      shareUrl: publicAppUrl ? `${publicAppUrl.replace(/\/$/, '')}/responder/${assessment.accessToken}` : null,
+      accessToken: undefined,
+    })),
+  })
 }
 
 export async function PUT(

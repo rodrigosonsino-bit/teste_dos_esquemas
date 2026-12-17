@@ -10,6 +10,7 @@ interface Assessment {
   id: string
   date: string
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
+  shareUrl?: string | null
   schemaScores: { schemaName: string; meanScore: number; classification: string }[]
 }
 
@@ -38,6 +39,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
   const [loading, setLoading] = useState(true)
   const [creatingAssessment, setCreatingAssessment] = useState(false)
   const [patientId, setPatientId] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => {
     params.then(p => {
@@ -59,10 +61,20 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
     })
     if (res.ok) {
       const assessment = await res.json()
+      if (assessment.shareUrl && navigator.clipboard) {
+        await navigator.clipboard.writeText(assessment.shareUrl)
+      }
       router.push(`/assessments/${assessment.id}`)
     } else {
       setCreatingAssessment(false)
     }
+  }
+
+  async function copyShareLink(assessment: Assessment) {
+    if (!assessment.shareUrl) return
+    await navigator.clipboard.writeText(assessment.shareUrl)
+    setCopied(assessment.id)
+    window.setTimeout(() => setCopied(null), 2200)
   }
 
   if (loading) return (
@@ -201,18 +213,26 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
                       )}
                     </div>
                   </div>
-                  <Link href={
-                    assessment.status === 'COMPLETED'
-                      ? `/assessments/${assessment.id}/results`
-                      : `/assessments/${assessment.id}`
-                  } style={{
-                    padding: '7px 14px',
-                    background: 'var(--muted-bg)', border: '1px solid var(--card-border)',
-                    borderRadius: '6px', color: '#e2e8f0', textDecoration: 'none',
-                    fontSize: '12px', fontWeight: 500, flexShrink: 0,
-                  }}>
-                    {assessment.status === 'COMPLETED' ? 'Ver resultado' : 'Continuar'}
-                  </Link>
+                  <div style={{ display: 'flex', gap: '7px', alignItems: 'center', flexShrink: 0 }}>
+                    {assessment.status !== 'COMPLETED' && assessment.shareUrl && (
+                      <button onClick={() => copyShareLink(assessment)} style={{
+                        padding: '7px 10px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.35)',
+                        borderRadius: '6px', color: '#c7d2fe', cursor: 'pointer', fontSize: '12px', fontWeight: 500,
+                      }}>
+                        {copied === assessment.id ? 'Copiado ✓' : 'Copiar link'}
+                      </button>
+                    )}
+                    <Link href={
+                      assessment.status === 'COMPLETED'
+                        ? `/assessments/${assessment.id}/results`
+                        : `/assessments/${assessment.id}`
+                    } style={{
+                      padding: '7px 14px', background: 'var(--muted-bg)', border: '1px solid var(--card-border)',
+                      borderRadius: '6px', color: '#e2e8f0', textDecoration: 'none', fontSize: '12px', fontWeight: 500,
+                    }}>
+                      {assessment.status === 'COMPLETED' ? 'Ver resultado' : 'Continuar'}
+                    </Link>
+                  </div>
                 </div>
               )
             })}
