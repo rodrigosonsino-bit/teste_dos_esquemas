@@ -20,6 +20,7 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -31,6 +32,8 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
         const loaded: Record<number, number> = {}
         for (const response of data.itemResponses ?? []) loaded[response.itemNumber] = response.value
         setResponses(loaded)
+        const resumePage = WIZARD_PAGES.findIndex(group => group.some(item => loaded[item] === undefined))
+        setPage(resumePage === -1 ? WIZARD_PAGES.length - 1 : resumePage)
       })
       .catch(error => setError(error.message))
       .finally(() => setLoading(false))
@@ -44,6 +47,7 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
         body: JSON.stringify({ itemNumber, value }),
       })
       if (!response.ok) throw new Error('Não foi possível salvar esta resposta.')
+      setSavedAt(new Date())
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Não foi possível salvar esta resposta.')
     } finally { setSaving(false) }
@@ -78,7 +82,7 @@ export default function PublicResponderPage({ params }: { params: Promise<{ toke
         <h1 style={{ color: '#e2e8f0', fontSize: '24px', margin: '8px 0' }}>Olá, {assessment.patient.name}</h1>
         <p style={{ color: 'var(--muted)', fontSize: '13px', lineHeight: 1.6 }}>Leia cada frase e escolha a resposta que melhor descreve você. Suas respostas são salvas automaticamente.</p>
         <div style={{ height: '6px', background: 'var(--muted-bg)', borderRadius: '3px', marginTop: '16px' }}><div style={{ height: '100%', width: `${Math.round(answered / 90 * 100)}%`, background: 'var(--primary)', borderRadius: '3px' }} /></div>
-        <div style={{ color: 'var(--muted)', fontSize: '12px', marginTop: '7px' }}>{answered}/90 respondidos {saving ? '· salvando...' : ''}</div>
+        <div style={{ color: 'var(--muted)', fontSize: '12px', marginTop: '7px' }}>{answered}/90 respondidos {saving ? '· salvando...' : savedAt ? `· salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>
       </header>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

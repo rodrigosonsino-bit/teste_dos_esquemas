@@ -43,6 +43,8 @@ export default function AssessmentWizardPage({ params }: { params: Promise<{ id:
         const map: Record<number, number> = {}
         for (const r of data.itemResponses ?? []) map[r.itemNumber] = r.value
         setResponses(map)
+        const resumePage = WIZARD_PAGES.findIndex(group => group.some(item => map[item] === undefined))
+        setCurrentPage(resumePage === -1 ? WIZARD_PAGES.length - 1 : resumePage)
         setLoading(false)
       })
       .catch(() => setLoading(false))
