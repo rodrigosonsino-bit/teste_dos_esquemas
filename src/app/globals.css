@@ -16,6 +16,11 @@
   --radius: 10px;
 }
 
+@media print {
+  .print-actions { display: none !important; }
+  body { background: white !important; }
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

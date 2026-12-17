@@ -55,6 +55,16 @@ export function classificationBg(classification: string): string {
   }
 }
 
+export type SchemaActivity = 'TALVEZ_ATIVO' | 'INTERMEDIARIO' | 'NAO_ELEVADO'
+
+// Regra clínica informal usada no YSQ-S3: 2+ itens 5–6 no formulário curto
+// merecem exploração; 3+ representam um sinal ainda mais consistente.
+export function classifySchemaActivity(score: Pick<ComputedSchemaScore, 'meanScore' | 'highIntensityItems'>): SchemaActivity {
+  if (score.highIntensityItems >= 2) return 'TALVEZ_ATIVO'
+  if (score.highIntensityItems === 0 && score.meanScore < 4) return 'NAO_ELEVADO'
+  return 'INTERMEDIARIO'
+}
+
 export function calculateSchemaScores(
   responses: RawResponse[]
 ): ComputedSchemaScore[] {

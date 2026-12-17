@@ -4,7 +4,7 @@ import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { classificationBg } from '@/lib/scoring'
+import { classificationBg, classifySchemaActivity } from '@/lib/scoring'
 import { DOMAIN_SCHEMAS } from '@/lib/ysq-constants'
 import { buildClinicalInterpretation } from '@/lib/clinical-interpretation'
 
@@ -59,6 +59,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
   const [assessment, setAssessment] = useState<Assessment | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'interpretation' | 'schemas' | 'domains' | 'virtues'>('interpretation')
+  const [summaryCopied, setSummaryCopied] = useState(false)
 
   useEffect(() => {
     fetch(`/api/assessments/${id}`)
@@ -80,6 +81,23 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
   const top5 = sortedSchemas.slice(0, 5)
   const clinical = sortedSchemas.filter(s => s.classification === 'Alto' || s.classification === 'Muito Alto')
   const interpretation = buildClinicalInterpretation(assessment.schemaScores, assessment.itemResponses)
+  const patientSummaryText = [
+    `Resumo do questionário YSQ-S3 — ${assessment.patient.name}`,
+    '',
+    ...[...assessment.schemaScores].sort((a, b) => b.meanScore - a.meanScore).map(score => {
+      const activity = classifySchemaActivity(score)
+      const label = activity === 'TALVEZ_ATIVO' ? 'Talvez ativo' : activity === 'INTERMEDIARIO' ? 'Intermediário' : 'Não elevado'
+      return `${score.schemaName}: ${label} (média ${score.meanScore.toFixed(2)}, ${score.highIntensityItems} itens 5–6)`
+    }),
+    '',
+    'Material de apoio à conversa terapêutica; não é diagnóstico e deve ser interpretado pelo profissional responsável.',
+  ].join('\n')
+
+  async function copySummaryLink() {
+    await navigator.clipboard.writeText(window.location.href)
+    setSummaryCopied(true)
+    window.setTimeout(() => setSummaryCopied(false), 2200)
+  }
 
   const tabStyle = (active: boolean) => ({
     padding: '8px 18px',
@@ -113,6 +131,11 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
             <p style={{ color: 'var(--muted)', fontSize: '13px' }}>
               {format(new Date(assessment.date), "d 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </p>
+          </div>
+          <div className="print-actions" style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button onClick={() => window.print()} style={{ padding: '8px 11px', background: 'var(--muted-bg)', border: '1px solid var(--card-border)', borderRadius: '7px', color: '#e2e8f0', cursor: 'pointer', fontSize: '12px' }}>Salvar / imprimir PDF</button>
+            <button onClick={copySummaryLink} style={{ padding: '8px 11px', background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.35)', borderRadius: '7px', color: '#c7d2fe', cursor: 'pointer', fontSize: '12px' }}>{summaryCopied ? 'Link copiado ✓' : 'Copiar link do resumo'}</button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(patientSummaryText)}`} target="_blank" rel="noreferrer" style={{ padding: '8px 11px', background: '#14532d', border: '1px solid #166534', borderRadius: '7px', color: '#bbf7d0', textDecoration: 'none', fontSize: '12px' }}>Enviar resumo no WhatsApp</a>
           </div>
           <div style={{
             padding: '6px 14px',
@@ -268,6 +291,19 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '20px' }}>
+                <h2 style={{ fontSize: '15px', color: '#e2e8f0', marginBottom: '8px' }}>Classificação descritiva dos 18 esquemas</h2>
+                <p style={{ color: 'var(--muted)', fontSize: '12px', lineHeight: 1.5, marginBottom: '14px' }}>“Talvez ativo” indica pelo menos 2 itens 5–6 no formulário curto e serve para exploração clínica. Não é diagnóstico nem confirmação de esquema.</p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                  {[...assessment.schemaScores].sort((a, b) => b.meanScore - a.meanScore).map(score => {
+                    const activity = classifySchemaActivity(score)
+                    const label = activity === 'TALVEZ_ATIVO' ? 'Talvez ativo' : activity === 'INTERMEDIARIO' ? 'Intermediário' : 'Não elevado'
+                    const color = activity === 'TALVEZ_ATIVO' ? '#fca5a5' : activity === 'INTERMEDIARIO' ? '#fcd34d' : '#94a3b8'
+                    return <div key={score.schemaName} style={{ padding: '9px 10px', borderRadius: '7px', background: 'var(--muted-bg)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', color: '#cbd5e1', fontSize: '12px' }}><span>{score.schemaName}</span><span style={{ color, whiteSpace: 'nowrap' }}>{label}</span></div><div style={{ color: 'var(--muted)', fontSize: '11px', marginTop: '4px' }}>Média {score.meanScore.toFixed(2)} · {score.highIntensityItems} itens 5–6 · {score.classification}</div></div>
+                  })}
                 </div>
               </div>
 

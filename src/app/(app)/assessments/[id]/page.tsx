@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useCallback, use } from 'react'
 import { useRouter } from 'next/navigation'
-import { WIZARD_PAGES, ITEM_SCHEMA_MAP, ITEM_TEXT_MAP, LIKERT_LABELS } from '@/lib/ysq-constants'
+import { WIZARD_PAGES, ITEM_SCHEMA_MAP, ITEM_TEXT_MAP, LIKERT_LABELS, SCHEMA_NAMES, classifyMeanScore } from '@/lib/ysq-constants'
 import { RESPONSE_SCALE } from '@/lib/ysq-items'
+import { classifySchemaActivity } from '@/lib/scoring'
 
 interface Assessment {
   id: string
@@ -71,6 +72,14 @@ export default function AssessmentWizardPage({ params }: { params: Promise<{ id:
   const progressPct = Math.round((totalAnswered / 90) * 100)
   const pageComplete = answeredOnPage === currentItems.length
   const allComplete = totalAnswered === 90
+  const liveScores = SCHEMA_NAMES.map(schemaName => {
+    const values = Object.entries(responses)
+      .filter(([itemNumber]) => ITEM_SCHEMA_MAP[Number(itemNumber)] === schemaName)
+      .map(([, value]) => value)
+    const rawScore = values.reduce((sum, value) => sum + value, 0)
+    const meanScore = values.length ? rawScore / values.length : 0
+    return { schemaName, rawScore, meanScore, clinicalItems: values.filter(value => value >= 4).length, highIntensityItems: values.filter(value => value >= 5).length, classification: classifyMeanScore(meanScore) }
+  })
 
   async function handleSubmit() {
     setSubmitting(true)
@@ -150,6 +159,25 @@ export default function AssessmentWizardPage({ params }: { params: Promise<{ id:
           }}>
             {showScale ? 'Ocultar escala' : 'Ver escala'}
           </button>
+        </div>
+      </div>
+
+      {/* Resumo em tempo real para o terapeuta */}
+      <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '12px', padding: '16px 18px', marginBottom: '18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+          <div>
+            <h2 style={{ fontSize: '14px', color: '#e2e8f0', marginBottom: '3px' }}>Resumo parcial da avaliação</h2>
+            <p style={{ fontSize: '11px', color: 'var(--muted)' }}>Visível somente para o terapeuta · baseado nas respostas já salvas</p>
+          </div>
+          <span style={{ fontSize: '12px', color: 'var(--primary-hover)' }}>{totalAnswered}/90</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '7px' }}>
+          {[...liveScores].sort((a, b) => b.meanScore - a.meanScore).map(score => {
+            const activity = classifySchemaActivity(score)
+            const label = activity === 'TALVEZ_ATIVO' ? 'Talvez ativo' : activity === 'INTERMEDIARIO' ? 'Intermediário' : 'Não elevado'
+            const color = activity === 'TALVEZ_ATIVO' ? '#fca5a5' : activity === 'INTERMEDIARIO' ? '#fcd34d' : '#94a3b8'
+            return <div key={score.schemaName} style={{ padding: '7px 9px', borderRadius: '6px', background: 'var(--muted-bg)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '5px', fontSize: '11px' }}><span style={{ color: '#cbd5e1' }}>{score.schemaName}</span><span style={{ color, whiteSpace: 'nowrap' }}>{score.meanScore.toFixed(1)} · {label}</span></div><div style={{ height: '3px', background: '#1e293b', borderRadius: '2px', marginTop: '5px' }}><div style={{ height: '100%', width: `${(score.meanScore / 6) * 100}%`, background: color, borderRadius: '2px' }} /></div></div>
+          })}
         </div>
       </div>
 
