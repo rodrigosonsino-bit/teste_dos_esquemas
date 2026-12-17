@@ -1,0 +1,182 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+// ─── Clinic ────────────────────────────────────────────────────────────────
+
+model Clinic {
+  id        String    @id @default(cuid())
+  name      String
+  users     User[]
+  patients  Patient[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// ─── User ──────────────────────────────────────────────────────────────────
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      Role      @default(TERAPEUTA)
+  clinicId  String
+  clinic    Clinic    @relation(fields: [clinicId], references: [id])
+  patients  Patient[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+enum Role {
+  ADMIN
+  SUPERVISOR
+  TERAPEUTA
+}
+
+// ─── Patient ───────────────────────────────────────────────────────────────
+
+model Patient {
+  id            String       @id @default(cuid())
+  name          String
+  birthDate     DateTime?
+  gender        String?
+  maritalStatus String?
+  profession    String?
+  notes         String?
+  clinicId      String
+  clinic        Clinic       @relation(fields: [clinicId], references: [id])
+  therapistId   String
+  therapist     User         @relation(fields: [therapistId], references: [id])
+  assessments   Assessment[]
+  deletedAt     DateTime?    // soft delete
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// ─── Assessment ────────────────────────────────────────────────────────────
+
+model Assessment {
+  id              String             @id @default(cuid())
+  patientId       String
+  patient         Patient            @relation(fields: [patientId], references: [id])
+  date            DateTime           @default(now())
+  status          AssessmentStatus   @default(PENDING)
+  itemResponses   ItemResponse[]
+  schemaScores    SchemaScore[]
+  domainScores    DomainScore[]
+  modeHypotheses  ModeHypothesis[]
+  virtueProfiles  VirtueProfile[]
+  caseFormulation CaseFormulation?
+  therapeuticPlan TherapeuticPlan?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+enum AssessmentStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ─── Item Response ─────────────────────────────────────────────────────────
+
+model ItemResponse {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  itemNumber   Int        // 1–90
+  schemaName   String
+  value        Int        // 1–6
+
+  @@unique([assessmentId, itemNumber])
+}
+
+// ─── Schema Score ──────────────────────────────────────────────────────────
+
+model SchemaScore {
+  id                 String     @id @default(cuid())
+  assessmentId       String
+  assessment         Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  schemaName         String
+  rawScore           Int        // soma dos 5 itens (5–30)
+  meanScore          Float      // rawScore / 5 (1.0–6.0)
+  clinicalItems      Int        // qtd respostas >= 4
+  highIntensityItems Int        // qtd respostas >= 5
+  classification     String     // Muito Baixo | Baixo | Moderado | Alto | Muito Alto
+
+  @@unique([assessmentId, schemaName])
+}
+
+// ─── Domain Score ──────────────────────────────────────────────────────────
+
+model DomainScore {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  domainName   String
+  meanScore    Float      // média dos meanScores dos esquemas do domínio
+
+  @@unique([assessmentId, domainName])
+}
+
+// ─── Mode Hypothesis ───────────────────────────────────────────────────────
+
+model ModeHypothesis {
+  id           String     @id @default(cuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  modeName     String
+  probability  Float      // 0.0–1.0
+  evidence     String[]   // nomes dos esquemas que sustentam a hipótese
+}
+
+// ─── Virtue Profile ────────────────────────────────────────────────────────
+
+model VirtueProfile {
+  id           String      @id @default(cuid())
+  assessmentId String
+  assessment   Assessment  @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  schemaName   String
+  virtue       String
+  virtueType   VirtueType
+}
+
+enum VirtueType {
+  DEFICITARIA
+  COMPENSATORIA
+  A_DESENVOLVER
+}
+
+// ─── Case Formulation ──────────────────────────────────────────────────────
+
+model CaseFormulation {
+  id              String     @id @default(cuid())
+  assessmentId    String     @unique
+  assessment      Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  centralConflict String?
+  frustratedNeeds String[]
+  defenses        String[]
+  patterns        String[]
+  summary         String?
+  updatedAt       DateTime   @updatedAt
+}
+
+// ─── Therapeutic Plan ──────────────────────────────────────────────────────
+
+model TherapeuticPlan {
+  id           String     @id @default(cuid())
+  assessmentId String     @unique
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  plan         Json       // estrutura por esquema
+  updatedAt    DateTime   @updatedAt
+}
